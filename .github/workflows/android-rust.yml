@@ -2,7 +2,7 @@ name: Rust Android ARM64
 on:
   workflow_dispatch:
   push:
-    branches: [feature/al-suraa-rust]
+    branches: [main, feature/al-suraa-rust]
 permissions:
   contents: read
 jobs:
@@ -14,22 +14,37 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Install toolchains
+      - name: Install Rust and Android toolchains
         run: |
-          rustup target add aarch64-linux-android
+          rustup toolchain install 1.100.1 --profile minimal --target aarch64-linux-android
+          rustup override set 1.100.1
           sdkmanager 'platforms;android-35' 'build-tools;35.0.0' 'ndk;28.1.13356709'
       - name: Run Rust core tests
         run: cargo test --locked -p al-suraa-core
-      - name: Package a test-signed ARM64 APK
+      - name: Build and verify signed ARM64 APK
         shell: bash
+        env:
+          RELEASE_KEYSTORE: ${{ secrets.AL_SURAA_KEYSTORE_BASE64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.AL_SURAA_KEYSTORE_PASSWORD }}
+          RELEASE_ALIAS: ${{ secrets.AL_SURAA_KEY_ALIAS }}
         run: |
+          set -euo pipefail
           export ANDROID_NDK_ROOT="$ANDROID_HOME/ndk/28.1.13356709"
-          export APK_KEYSTORE="$RUNNER_TEMP/prototype.jks"
-          export APK_KEY_ALIAS=prototype
-          export APK_STORE_PASSWORD=prototype123
-          keytool -genkeypair -alias "$APK_KEY_ALIAS" -keystore "$APK_KEYSTORE" -keyalg RSA -keysize 2048 -validity 365 -dname 'CN=Al-Suraa CI Test' -storepass "$APK_STORE_PASSWORD" -keypass "$APK_STORE_PASSWORD"
+          export APK_KEYSTORE="$RUNNER_TEMP/alsuraa.jks"
+          trap 'rm -f "$APK_KEYSTORE"' EXIT
+          if [ -n "$RELEASE_KEYSTORE" ]; then
+            : "${RELEASE_STORE_PASSWORD:?Specify the keystore password in GitHub Secrets}"
+            : "${RELEASE_ALIAS:?Specify the key alias in GitHub Secrets}"
+            printf '%s' "$RELEASE_KEYSTORE" | base64 -d > "$APK_KEYSTORE"
+            export APK_KEY_ALIAS="$RELEASE_ALIAS" APK_STORE_PASSWORD="$RELEASE_STORE_PASSWORD"
+          else
+            export APK_KEY_ALIAS=prototype APK_STORE_PASSWORD=prototype123
+            keytool -genkeypair -alias "$APK_KEY_ALIAS" -keystore "$APK_KEYSTORE" -keyalg RSA -keysize 2048 -validity 365 -dname 'CN=Al-Suraa CI Test' -storepass "$APK_STORE_PASSWORD" -keypass "$APK_STORE_PASSWORD"
+            echo 'Test signature only. For direct updates between builds, configure a persistent signing key in GitHub Secrets.' >> "$GITHUB_STEP_SUMMARY"
+          fi
           scripts/build-android.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: al-suraa-rust-arm64-test
+          name: al-suraa-rust-arm64
           path: dist/Al-Suraa-Rust-arm64.apk
+          if-no-files-found: error
