@@ -194,10 +194,19 @@ fn submit_with_session(
 
 #[no_mangle]
 fn android_main(app: slint::android::AndroidApp) {
+    platform::startup_log("NativeActivity started");
     let Ok(android) = platform::Android::new(&app) else {
+        platform::startup_log("JNI Activity initialization failed");
         return;
     };
-    let (shared, instant) = android.incoming().unwrap_or_default();
+    let (shared, instant) = match android.incoming() {
+        Ok(input) => input,
+        Err(_) => {
+            android.clear_exception();
+            platform::startup_log("Ignoring invalid sharing input");
+            (String::new(), false)
+        }
+    };
     let links = shared_links(&shared);
 
     if instant && android.instant_enabled().unwrap_or(false) {
@@ -215,9 +224,12 @@ fn android_main(app: slint::android::AndroidApp) {
     }
 
     if slint::android::init(app).is_err() {
+        platform::startup_log("Slint platform initialization failed");
         return;
     }
+    platform::startup_log("Slint platform initialized");
     let Ok(ui) = MainWindow::new() else {
+        platform::startup_log("Creating the main window failed");
         return;
     };
     if let Some(url) = links.first() {
@@ -278,5 +290,8 @@ fn android_main(app: slint::android::AndroidApp) {
             });
         });
     });
-    let _ = ui.run();
+    platform::startup_log("Starting the main window event loop");
+    if ui.run().is_err() {
+        platform::startup_log("The window event loop returned an error");
+    }
 }

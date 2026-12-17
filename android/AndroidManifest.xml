@@ -1,8 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.mm3.alsuraa.rust" android:versionCode="1" android:versionName="0.1.0-rust">
+    package="com.mm3.alsuraa.rust" android:versionCode="2" android:versionName="0.1.1-rust">
     <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35"/>
     <uses-permission android:name="android.permission.INTERNET"/>
-    <application android:label="السرعة Rust" android:icon="@drawable/speed" android:hasCode="false"
+    <application android:label="السرعة Rust" android:icon="@drawable/speed" android:hasCode="true"
         android:allowBackup="false" android:usesCleartextTraffic="true" android:extractNativeLibs="true">
         <activity android:name="android.app.NativeActivity" android:exported="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|density|uiMode"

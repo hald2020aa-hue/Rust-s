@@ -479,9 +479,31 @@ impl Android {
         result
     }
 
+    pub fn clear_exception(&self) {
+        if let Ok(env) = self.0.vm.attach_current_thread() {
+            if env.exception_check().unwrap_or(false) {
+                let _ = env.exception_clear();
+            }
+        }
+    }
+
     pub fn finish(&self) -> Result<()> {
         let mut env = self.0.vm.attach_current_thread()?;
         env.call_method(self.0.activity.as_obj(), "finish", "()V", &[])?;
         Ok(())
+    }
+}
+
+pub fn startup_log(message: &str) {
+    use std::ffi::{c_char, c_int, CString};
+    #[link(name = "log")]
+    extern "C" {
+        fn __android_log_write(priority: c_int, tag: *const c_char, text: *const c_char) -> c_int;
+    }
+    if let Ok(text) = CString::new(message) {
+        // Only fixed startup markers are logged, not URLs, file contents or session values.
+        unsafe {
+            __android_log_write(4, c"AlSuraaRust".as_ptr(), text.as_ptr());
+        }
     }
 }

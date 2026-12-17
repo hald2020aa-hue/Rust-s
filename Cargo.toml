@@ -6,3 +6,7 @@ resolver = "2"
 strip = "symbols"
 opt-level = "s"
 lto = "thin"
+
+# Package the upstream Slint input helper in classes.dex instead of loading DEX from memory.
+[patch.crates-io]
+i-slint-backend-android-activity = { path = "vendor/slint-android" }
