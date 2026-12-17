@@ -1,0 +1,74 @@
+import { VerticalBox, LineEdit, TextEdit, Button, Switch } from "std-widgets.slint";
+
+export component MainWindow inherits Window {
+    title: "السرعة";
+    preferred-width: 390px;
+    preferred-height: 690px;
+    background: #090e18;
+    in-out property <string> link;
+    in-out property <string> status: "أدخل رابطًا عامًا للفيديو أو الصوت";
+    in-out property <bool> busy;
+    in-out property <bool> instant-enabled;
+    in-out property <string> session-text;
+    in-out property <bool> edit-session;
+    callback download-url(string);
+    callback toggle-instant(bool);
+
+    VerticalBox {
+        alignment: start;
+        padding: 22px;
+        spacing: 16px;
+        Text {
+            text: "⚡ السرعة";
+            horizontal-alignment: right;
+            font-size: 36px;
+            font-weight: 800;
+            color: #6aecd5;
+        }
+        Text {
+            text: "فيديو وصوت من الروابط العامة";
+            horizontal-alignment: right;
+            font-size: 17px;
+            color: #c5d3e4;
+        }
+        LineEdit {
+            placeholder-text: "https://";
+            text <=> root.link;
+            accepted => { if (!root.busy) { root.download-url(root.link); } }
+        }
+        Button {
+            text: root.busy ? "جارٍ فحص الرابط…" : "أضف إلى التنزيلات";
+            height: 51px;
+            enabled: !root.busy;
+            clicked => { root.download-url(root.link); }
+        }
+        Rectangle { height: 1px; background: #213146; }
+        Text {
+            text: "التنزيل الفوري في قائمة المشاركة";
+            horizontal-alignment: right;
+            wrap: word-wrap;
+            font-size: 17px;
+            color: #e7f0fc;
+        }
+        Switch {
+            text: root.instant-enabled ? "مفعّل" : "معطّل";
+            checked: root.instant-enabled;
+            toggled => { root.toggle-instant(self.checked); }
+        }
+        Button {
+            text: root.edit-session ? "إخفاء جلسة الموقع" : "إضافة جلسة موقع اختيارية";
+            clicked => { root.edit-session = !root.edit-session; }
+        }
+        if root.edit-session: TextEdit {
+            height: 92px;
+            text <=> root.session-text;
+            placeholder-text: "الصق محتوى cookies.txt. لا يُحفظ بعد إغلاق التطبيق.";
+        }
+        Text {
+            text: root.status;
+            horizontal-alignment: right;
+            wrap: word-wrap;
+            color: #aabbd0;
+        }
+    }
+}

@@ -1,0 +1,8 @@
+[workspace]
+members = ["core", "mobile"]
+default-members = ["core"]
+resolver = "2"
+[profile.release]
+strip = "symbols"
+opt-level = "s"
+lto = "thin"

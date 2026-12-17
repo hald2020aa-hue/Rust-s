@@ -1,0 +1,6 @@
+/target/
+/dist/
+*.apk
+*.keystore
+*.jks
+.env

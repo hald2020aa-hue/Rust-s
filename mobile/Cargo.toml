@@ -1,0 +1,15 @@
+[package]
+name = "al-suraa-mobile"
+version = "0.1.0"
+edition = "2021"
+build = "build.rs"
+[lib]
+name = "al_suraa"
+crate-type = ["cdylib"]
+[target.'cfg(target_os = "android")'.dependencies]
+al-suraa-core = { path = "../core" }
+slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2", "renderer-software", "backend-android-activity-06"] }
+jni = "0.21.1"
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
+[build-dependencies]
+slint-build = "=1.19.1"
